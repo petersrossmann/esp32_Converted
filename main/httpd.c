@@ -78,6 +78,11 @@ extern float g_ds18b20_temperature;
 extern bool g_ds18b20_valid;
 #endif
 
+#ifdef SENSOR_VL53L1X
+extern uint16_t g_vl53l1x_distance_mm;
+extern bool g_vl53l1x_valid;
+#endif
+
 #define OTA_CHUNK_SZ 1024
 static httpd_handle_t s_httpd = NULL;
 static esp_err_t testmail_handler(httpd_req_t *req);
@@ -181,6 +186,13 @@ static esp_err_t root_handler(httpd_req_t *req)
     char temp_str[32] = "n/a";
     char hum_str[32]  = "n/a";
     char press_str[32] = "n/a";
+    char dist_str[32] = "n/a";
+#ifdef SENSOR_VL53L1X
+if (g_vl53l1x_valid) {
+    snprintf(dist_str, sizeof(dist_str), "%u mm", g_vl53l1x_distance_mm);
+}
+#endif
+
 
 #ifdef SENSOR_DHT22
 //    float humidity = 0.0f, temperature = 0.0f;
@@ -262,6 +274,7 @@ static esp_err_t root_handler(httpd_req_t *req)
         else if (strncmp(p, "__RSSI__", 8) == 0)   { out += snprintf(out, 16, "%d", wifi_rssi); p += 8; }
         else if (strncmp(p, "__DEPLOY__", 10) == 0){ out += snprintf(out, sizeof(deploy_str), "%s", deploy_str); p += 10; }
         else if (strncmp(p, "__CONTACT__", 11) == 0){ out += snprintf(out, 16, "%s", contact_str); p += 11; }
+        else if (strncmp(p, "__DIST__", 8) == 0) { out += snprintf(out, 32, "%s", dist_str); p += 8; }
         else { *out++ = *p++; }
     }
     size_t rest = strlen(p);

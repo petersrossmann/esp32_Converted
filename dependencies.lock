@@ -48,7 +48,6 @@ dependencies:
 direct_dependencies:
 - esp-idf-lib/dht
 - espressif/esp_lcd_ili9341
-- idf
-manifest_hash: e30813f3383e4147797f06ff98ba0acb5fce700c12f22d0d7b17a72b87c1e61f
+manifest_hash: 9ae46985435c95c0984303c3dadd30303f776e33e66581698cbf5386872246a4
 target: esp32
 version: 2.0.0

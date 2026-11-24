@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "app_main.c" "wifi.c" "ntp.c" "relay.c" "dht22.c" "httpd.c" "display.c" "DS18B20.c" "bme280.c" "smtp_client.c" "sunriset.c" "fonts.c" "config_store.c" "portstate.c" "ota_client.c" "tpl_handler.c"
+    SRCS "app_main.c" "wifi.c" "ntp.c" "relay.c" "dht22.c" "httpd.c" "display.c" "DS18B20.c" "bme280.c" "vl53l1x.c" "smtp_client.c" "sunriset.c" "fonts.c" "config_store.c" "portstate.c" "ota_client.c" "tpl_handler.c"
     INCLUDE_DIRS "."
     EMBED_TXTFILES "web/config.tpl"
                    "web/debug.tpl"

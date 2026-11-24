@@ -6,6 +6,7 @@
 <p>Free heap: %heap%</p>
 <p>Time: %time%</p>
 <p>Temp: %temp% &deg;C &nbsp; Hum: %hum% %</p>
+<p>Distance: %dist%</p>
 <p>Relay: %relay%</p>
 <p>Debug Level: %DebugLevel%</p>
 <h2>SMTP Mail Test</h2>

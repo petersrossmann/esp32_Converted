@@ -47,6 +47,11 @@
 #ifdef SENSOR_BME280
 #include "bme280.h"
 #endif
+
+#ifdef SENSOR_VL53L1X
+#include "vl53l1x.h"
+#endif
+
 #if defined(PORTSTATE_ENABLED) || defined(RX_PORTSTATE_ENABLED)
 #include "portstate.h"
 #endif
@@ -62,6 +67,11 @@ float g_ds18b20_temperature = 0.0f;
 bool g_ds18b20_valid = false;
 #ifdef NTP_ENABLED
 bool g_ntp_started = false;
+#endif
+
+#ifdef SENSOR_VL53L1X
+uint16_t g_vl53l1x_distance_mm = 0;
+bool g_vl53l1x_valid = false;
 #endif
 
 static TaskHandle_t dht_display_task_handle = NULL;
@@ -97,7 +107,16 @@ static void dht_display_task(void *pv)
 #ifdef NTP_ENABLED
         ntp_update_time();
 #endif
-
+#ifdef SENSOR_VL53L1X
+            uint16_t dist_mm = 0;
+            if (vl53l1x_read_mm(&dist_mm) == ESP_OK) {
+                g_vl53l1x_distance_mm = dist_mm;
+                g_vl53l1x_valid = true;
+                ESP_LOGI(TAG, "VL53L1X: %u mm", dist_mm);
+            } else {
+                g_vl53l1x_valid = false;
+            }
+#endif
         /* Sensoren nur alle 8 Sekunden auslesen (DHT22 & DS18B20 schonen) */
         if ((tick % 8) == 0) {
 #ifdef SENSOR_DHT22
@@ -207,6 +226,10 @@ void app_main(void)
 
 #ifdef SENSOR_BME280
     bme280_init();
+#endif
+
+#ifdef SENSOR_VL53L1X
+    vl53l1x_init();
 #endif
 
 #if defined(PORTSTATE_ENABLED) || defined(RX_PORTSTATE_ENABLED)

@@ -16,6 +16,7 @@
 #define xSENSOR_DHT22
 #define xSENSOR_DS18B20
 #define SENSOR_BME280
+#define SENSOR_VL53L1X
 
 /* --- Outputs --- */
 #define RELAY_ENABLED

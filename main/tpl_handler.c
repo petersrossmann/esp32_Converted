@@ -35,6 +35,10 @@ extern const char timeschedule_tpl_start[] asm("_binary_timeschedule_tpl_start")
 extern const char duskdawn_tpl_start[]     asm("_binary_duskdawn_tpl_start");
 extern const char display_tpl_start[]      asm("_binary_display_tpl_start");
 extern const char debug_tpl_start[]        asm("_binary_debug_tpl_start");
+#ifdef SENSOR_VL53L1X
+extern uint16_t g_vl53l1x_distance_mm;
+extern bool g_vl53l1x_valid;
+#endif
 
 /* Day names in display order (Mon-Sun) and their bit positions in status (Sun=bit0..Sat=bit6) */
 static const char *s_days[] = {"mon","tue","wed","thu","fri","sat","sun"};
@@ -119,6 +123,14 @@ static const char *tpl_key(const char *key, float temp, float hum)
         static char hb[SZ_TMP];
         u32_to_str((unsigned long)esp_get_free_heap_size(), hb);
         return hb;
+    }
+    else if (strcmp(key, "dist") == 0) {
+#ifdef SENSOR_VL53L1X
+        if (g_vl53l1x_valid) snprintf(buf, sizeof(buf), "%u mm", g_vl53l1x_distance_mm);
+        else strcpy(buf, "n/a");
+#else
+    strcpy(buf, "n/a");
+#endif
     }
     else return "";
     return buf;

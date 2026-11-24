@@ -99,10 +99,12 @@ static void trigger_backlight_activity(void)
         return;
     }
 
-    set_backlight(true);
-
     unsigned long timeout_sec = config_store_get_display_timeout();
-    ESP_LOGI(TAG, "Backlight an, Timeout = %lu Sekunden", timeout_sec);
+    if (!s_backlight_on) {
+        ESP_LOGI(TAG, "Backlight an, Timeout = %lu Sekunden", timeout_sec);
+    }
+
+    set_backlight(true);
 
     if (s_bl_timer) {
         if (timeout_sec > 0) {
