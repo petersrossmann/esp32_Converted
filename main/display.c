@@ -91,6 +91,19 @@ static void bl_timer_cb(TimerHandle_t xTimer)
 
 static void trigger_backlight_activity(void)
 {
+    /* Wenn NTP noch nicht sync'd: Display anzeigen (aktiv bis NTP sync). */
+    if (!ntp_is_synced()) {
+        if (!s_backlight_on) {
+            set_backlight(true);
+            s_backlight_on = true;
+        }
+        /* Timer solange stoppen, bis NTP sync'd ist */
+        if (s_bl_timer) {
+            xTimerStop(s_bl_timer, 0);
+        }
+        return;
+    }
+
     if (!check_display_activity()) {
         set_backlight(false);
         if (s_bl_timer) {
@@ -115,6 +128,9 @@ static void trigger_backlight_activity(void)
     }
 }
 
+    _Static_assert(MAX_LINE_PIXELS >= ILI9341_WIDTH,
+               "MAX_LINE_PIXELS must hold at least one full display row");
+
 static esp_err_t fill_rect(int x0, int y0, int x1, int y1, uint16_t color)
 {
     if (!s_panel) return ESP_ERR_INVALID_STATE;
@@ -126,7 +142,6 @@ static esp_err_t fill_rect(int x0, int y0, int x1, int y1, uint16_t color)
 
     int w = x1 - x0;
     int h = y1 - y0;
-    uint16_t be_color = swap16(color);
 
     if (!s_line_buf) {
         s_line_buf = heap_caps_malloc(MAX_LINE_PIXELS * sizeof(uint16_t), MALLOC_CAP_DMA);
@@ -134,12 +149,28 @@ static esp_err_t fill_rect(int x0, int y0, int x1, int y1, uint16_t color)
     }
 
     int max_rows = MAX_LINE_PIXELS / w;
-    if (max_rows < 1) max_rows = 1;
     if (max_rows > h) max_rows = h;
 
     int fill_pixels = w * max_rows;
-    for (int i = 0; i < fill_pixels; i++) {
-        s_line_buf[i] = be_color;
+    size_t total_bytes = (size_t)fill_pixels * sizeof(uint16_t);
+
+    uint8_t hi = (uint8_t)(color >> 8);
+    uint8_t lo = (uint8_t)(color & 0xFF);
+
+    if (hi == lo) {
+        // Fast path for 0x0000 (black), 0xFFFF (white), etc.
+        memset(s_line_buf, hi, total_bytes);
+    } else {
+        // Big-endian RGB565 byte order for SPI LCD + doubling memcpy
+        uint8_t *buf = (uint8_t *)s_line_buf;
+        buf[0] = hi;
+        buf[1] = lo;
+        size_t filled = 2;
+        while (filled < total_bytes) {
+            size_t copy = (filled < total_bytes - filled) ? filled : (total_bytes - filled);
+            memcpy(buf + filled, buf, copy);
+            filled += copy;
+        }
     }
 
     esp_err_t ret = ESP_OK;
@@ -150,10 +181,14 @@ static esp_err_t fill_rect(int x0, int y0, int x1, int y1, uint16_t color)
 
         ret = esp_lcd_panel_draw_bitmap(s_panel, x0, y, x1, y + rows, s_line_buf);
         if (ret != ESP_OK) break;
-        wait_dma_done();
 
+        wait_dma_done();
+        // Safe to pipeline without intermediate wait because s_line_buf is read-only
         y += rows;
     }
+
+//  in loop now  // Wait for all queued DMA transfers to finish before s_line_buf can be reused
+//    wait_dma_done();
     return ret;
 }
 
